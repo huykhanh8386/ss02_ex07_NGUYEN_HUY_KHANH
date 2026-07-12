@@ -1,0 +1,265 @@
+
+CREATE DATABASE library_management;
+
+CREATE TABLE library.members (
+member_id SERIAL PRIMARY KEY,
+full_name VARCHAR(100) NOT NULL,
+email VARCHAR(100) NOT NULL,
+phone VARCHAR(15),
+birth_date DATE,
+address TEXT,
+status VARCHAR(20),
+join_date DATE NOT NULL );
+
+CREATE TABLE library.categories (
+category_id SERIAL PRIMARY KEY,
+category_name VARCHAR(100) NOT NULL,
+description TEXT );
+
+CREATE TABLE library.authors (
+author_id SERIAL PRIMARY KEY,
+author_name VARCHAR(100) NOT NULL,
+biography TEXT );
+
+CREATE TABLE library.books (
+book_id SERIAL PRIMARY KEY,
+isbn VARCHAR(20) NOT NULL,
+title VARCHAR(200) NOT NULL,
+published_year INTEGER,
+publisher VARCHAR(150),
+total_copies INTEGER NOT NULL,
+available_copies INTEGER NOT NULL,
+category_id INTEGER );
+
+CREATE TABLE library.book_authors (
+book_id INTEGER NOT NULL,
+author_id INTEGER NOT NULL );
+
+CREATE TABLE library.loans (
+loan_id SERIAL PRIMARY KEY,
+member_id INTEGER,
+borrow_date DATE NOT NULL,
+due_date DATE NOT NULL,
+actual_return_date DATE,
+status VARCHAR(20) );
+
+CREATE TABLE library.loan_details (
+loan_detail_id SERIAL PRIMARY KEY,
+loan_id INTEGER,
+book_id INTEGER,
+quantity INTEGER NOT NULL );
+
+ALTER TABLE library.members
+ADD CONSTRAINT members_email_unique
+UNIQUE (email);
+
+ALTER TABLE library.members
+ADD CONSTRAINT members_status_check
+CHECK (status IN ('active', 'inactive'));
+
+ALTER TABLE library.members
+ALTER COLUMN status SET DEFAULT 'active';
+
+ALTER TABLE library.members
+ALTER COLUMN join_date SET DEFAULT CURRENT_DATE;
+
+ALTER TABLE library.categories
+ADD CONSTRAINT categories_name_unique
+UNIQUE (category_name);
+
+ALTER TABLE library.books
+ADD CONSTRAINT books_isbn_unique
+UNIQUE (isbn);
+
+ALTER TABLE library.books
+ADD CONSTRAINT books_total_copies_check
+CHECK (total_copies >= 0);
+
+ALTER TABLE library.books
+ADD CONSTRAINT books_available_copies_check
+CHECK ( available_copies >= 0
+AND available_copies <= total_copies );
+
+ALTER TABLE library.books
+ADD CONSTRAINT books_published_year_check
+CHECK ( published_year >= 1000
+AND published_year <= EXTRACT(YEAR FROM CURRENT_DATE) );
+
+ALTER TABLE library.books
+ADD CONSTRAINT books_category_fk
+FOREIGN KEY (category_id)
+REFERENCES library.categories(category_id);
+
+ALTER TABLE library.book_authors
+ADD CONSTRAINT book_authors_pk
+PRIMARY KEY (book_id, author_id);
+
+ALTER TABLE library.book_authors
+ADD CONSTRAINT book_authors_book_fk
+FOREIGN KEY (book_id)
+REFERENCES library.books(book_id);
+
+ALTER TABLE library.book_authors
+ADD CONSTRAINT book_authors_author_fk
+FOREIGN KEY (author_id)
+REFERENCES library.authors(author_id);
+
+ALTER TABLE library.loans
+ADD CONSTRAINT loans_member_fk
+FOREIGN KEY (member_id)
+REFERENCES library.members(member_id);
+
+ALTER TABLE library.loans
+ADD CONSTRAINT loans_due_date_check
+CHECK (due_date >= borrow_date);
+
+ALTER TABLE library.loans
+ADD CONSTRAINT loans_return_date_check
+CHECK (actual_return_date IS NULL
+OR actual_return_date >= borrow_date );
+
+ALTER TABLE library.loans
+ADD CONSTRAINT loans_status_check
+CHECK ( status IN ('borrowing', 'returned', 'overdue') );
+
+ALTER TABLE library.loans
+ALTER COLUMN status SET DEFAULT 'borrowing';
+
+ALTER TABLE library.loan_details
+ADD CONSTRAINT loan_details_loan_fk
+FOREIGN KEY (loan_id)
+REFERENCES library.loans(loan_id);
+
+ALTER TABLE library.loan_details
+ADD CONSTRAINT loan_details_book_fk
+FOREIGN KEY (book_id)
+REFERENCES library.books(book_id);
+
+ALTER TABLE library.loan_details
+ADD CONSTRAINT loan_details_quantity_check
+CHECK (quantity > 0);
+
+ALTER TABLE library.loan_details
+ADD CONSTRAINT loan_details_loan_book_unique
+UNIQUE (loan_id, book_id);
+
+INSERT INTO library.categories (
+category_name,
+description
+)
+VALUES
+('Công nghệ thông tin', 'Sách về lập trình và máy tính'),
+('Văn học', 'Sách truyện và tác phẩm văn học'),
+('Kinh tế', 'Sách kinh tế và quản trị');
+
+INSERT INTO library.authors (
+author_name,
+biography
+)
+VALUES
+('Nguyễn Văn An', 'Tác giả chuyên viết sách công nghệ'),
+('Trần Thị Bình', 'Tác giả các tác phẩm văn học'),
+('Lê Văn Cường', 'Tác giả sách kinh tế');
+
+INSERT INTO library.books (
+isbn,
+title,
+published_year,
+publisher,
+total_copies,
+available_copies,
+category_id
+)
+VALUES
+(
+	'9786040010011',
+	'Lập trình PostgreSQL cơ bản',
+	2024,
+	'Nhà xuất bản Giáo dục',
+	10,
+	10,
+	1
+),
+(
+	'9786040010028',
+	'Câu chuyện mùa thu',
+	2022,
+	'Nhà xuất bản Văn học',
+	5,
+	5,
+	2
+),
+(
+	'9786040010035',
+	'Quản trị doanh nghiệp',
+	2023,
+	'Nhà xuất bản Kinh tế',
+	8,
+	8,
+	3
+);
+
+INSERT INTO library.book_authors (
+book_id,
+author_id
+)
+VALUES
+(1, 1),
+(2, 2),
+(3, 3);
+
+INSERT INTO library.members (
+full_name,
+email,
+phone,
+birth_date,
+address,
+status
+)
+VALUES
+(
+	'Nguyễn Minh Anh',
+	'minhanh@gmail.com',
+	'0912345678',
+	'2002-05-15',
+	'Hà Nội',
+	'active'
+),
+(
+	'Trần Hoàng Nam',
+	'hoangnam@gmail.com',
+	'0987654321',
+	'2001-08-20',
+	'Đà Nẵng',
+	'active'
+);
+
+INSERT INTO library.loans (
+member_id,
+borrow_date,
+due_date,
+actual_return_date,
+status )
+VALUES
+(
+1,
+	'2026-07-01',
+	'2026-07-15',
+	NULL,
+	'borrowing'),
+(2,
+	'2026-06-01',
+	'2026-06-15',
+	'2026-06-14',
+	'returned');
+
+INSERT INTO library.loan_details (
+loan_id,
+book_id,
+quantity
+)
+VALUES
+(1, 1, 1),
+(1, 2, 1),
+(2, 3, 1);
+
